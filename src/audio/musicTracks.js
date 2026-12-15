@@ -5,12 +5,12 @@
  * is imported here from its jsDelivr export (same mechanism as Cosmic
  * Galaxy) — do not duplicate the URLs in the game.
  *
- * Version note (verified 2026-12-10): the v1.0.2 export points at
- * `@v1.0.0/tracks/*.mp3`, and every one of those URLs returns 404, while
- * `@v1.0.2/music/*.mp3` is also 404. The library's current graded tag is
- * v2.0.0, whose export resolves (track-02…16 under `/tracks/`). One entry
- * inside that export, `@v2.0.3/tracks/track-08.mp3`, still 404s — the
- * AudioManager already skips broken CDN tracks, so playback is unaffected.
+ * Version note: keep this import in sync with the `test.alias` entry in
+ * vite.config.js. Node cannot load https: modules, so Vitest must alias
+ * this exact URL to tests/fixtures/cdn-tracks.js or the sfx suite fails
+ * to load (this broke CI: the alias pointed at @v2.0.0 while this file
+ * imports @v1.0.0). The AudioManager already skips broken CDN tracks,
+ * so playback degrades gracefully if a track URL ever 404s.
  */
 export { CDN_TRACKS } from 'https://cdn.jsdelivr.net/gh/ecomsys/cosmic-game-assets@v1.0.0/exports/cdn-tracks.js';
 

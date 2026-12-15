@@ -615,15 +615,13 @@ code in `src/game/engine.js` (`TetrisEngine` emits `start`, `spawn`,
   `vite.config.js` aliases the jsDelivr playlist import to
   `tests/fixtures/cdn-tracks.js` under `test.alias`. Production builds
   keep the https import external and unaffected.
-- **Current status (verified when this README was written):** the suite
-  does **not** fully pass — 51 tests pass, but `tests/sfx.test.js` fails
-  to load. Cause: the test alias maps the `@v2.0.0` CDN export URL while
-  `src/audio/musicTracks.js` imports the `@v1.0.0` URL, so Vitest tries to
-  load the real `https:` module and Node's loader rejects it
-  ("Only URLs with a scheme in: file and data are supported…"). Until the
-  alias and the import use the same URL, `npm test` reports 1 failed
-  suite. This README documents the failure rather than hiding it; fixing
-  it is outside this change's scope (only `README.md` was modified).
+- **Current status:** all 57 tests pass (4 suites). This was not always so:
+  `tests/sfx.test.js` once failed to load because the test alias mapped the
+  `@v2.0.0` CDN export URL while `src/audio/musicTracks.js` imports the
+  `@v1.0.0` URL, so Vitest tried to load the real `https:` module and
+  Node's loader rejected it. The alias now matches the `@v1.0.0` import.
+  Keep the import URL, the alias, and the fixture in sync when you change
+  the CDN tag, or `npm test` (and therefore CI) breaks again.
 - **Post-build checks:** `node scripts/verify-seo-pwa.mjs` (above) covers
   built-output SEO/PWA invariants. Browser-behaviour checks (standalone
   visibility, Back/Forward, real install prompt) are not automated.
@@ -663,9 +661,10 @@ triggers on pushes to `main` and on manual dispatch. The `build` job
 (checkout → setup Node 22 with npm cache → `npm ci` → `npm test` →
 `npm run build:gh` → configure Pages → upload `docs/` as the Pages
 artifact) feeds the `deploy` job (`actions/deploy-pages`). Because the
-workflow runs `npm test`, note the currently failing `sfx.test.js` suite
-(see [Testing](#testing)) will fail this step until the alias mismatch is
-fixed.
+workflow runs `npm test` before building, a failing test suite blocks the
+whole deploy — this is what happened when the Vitest CDN alias pointed at
+`@v2.0.0` while the code imported `@v1.0.0` (see [Testing](#testing)).
+The alias, the import, and the fixture must use the same CDN tag.
 
 **Any other static hosting.** Build with the appropriate base and serve
 `docs/` as the site root (or under the matching subpath):
@@ -709,11 +708,11 @@ this repository's code; no deployment credentials are stored in the repo
 ## Troubleshooting
 
 - **`npm test` fails in `tests/sfx.test.js` with an `https:` loader error.**
-  Known issue: the Vitest alias in `vite.config.js` points at the
-  `@v2.0.0` CDN export while `src/audio/musicTracks.js` imports `@v1.0.0`.
-  Align the two URLs (import and alias) — production code must keep the
-  https import; only the test alias should resolve locally. The other
-  three suites (51 tests) pass.
+  This was a past bug, now fixed: the Vitest alias pointed at the
+  `@v2.0.0` CDN export while the code imports `@v1.0.0`, so Node tried to
+  load a real https module. The alias now matches the import. If you change
+  the CDN tag in `src/audio/musicTracks.js`, change the alias and the
+  fixture in the same commit. All 57 tests currently pass.
 - **Music does not play / tracks are skipped.** Music is streamed from
   jsDelivr; without network (and without a warm `cosmic-music` cache) there
   is silence — gameplay and SFX are unaffected. `MusicPlayer` skips tracks
@@ -756,13 +755,15 @@ this repository's code; no deployment credentials are stored in the repo
 
 Documented honestly from the code as found:
 
-1. **Music CDN tag skew.** `src/audio/musicTracks.js` imports the playlist
-   from `…/cosmic-game-assets@v1.0.0/exports/cdn-tracks.js`, while its own
-   header comment describes `@v1.0.0` URLs as returning 404 and `@v2.0.0`
-   as the working graded tag; the Vitest alias and the test fixture still
-   reference `@v2.0.0`/`@v1.0.0/tracks/…` paths inconsistently, which is
-   what breaks `sfx.test.js` today. Verify the live jsDelivr URLs before
-   relying on music, and align import + alias + fixture in one change.
+1. **Music CDN tag must stay in sync.** `src/audio/musicTracks.js` imports
+   the playlist from `…/cosmic-game-assets@v1.0.0/exports/cdn-tracks.js`.
+   The Vitest alias in `vite.config.js` and `tests/fixtures/cdn-tracks.js`
+   must use that exact URL; a mismatch makes `sfx.test.js` fail to load and
+   blocks CI (this already happened with a stale `@v2.0.0` alias). Which
+   library tags actually serve files changes over time, so verify the live
+   jsDelivr URLs before relying on music, and always change import, alias,
+   and fixture together. The `AudioManager` skips broken tracks, so a bad
+   URL degrades playback instead of breaking the game.
 2. **Pointer hard drop is disabled** in both mouse and touch adapters,
    despite the (localized) mouse-instructions text describing a fast
    downward swipe as hard drop. Hard drop is keyboard-only (Space).

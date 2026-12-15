@@ -320,7 +320,7 @@ export default defineConfig({
   // builds keep the https import external (see src/audio/musicTracks.js).
   test: {
     alias: {
-      'https://cdn.jsdelivr.net/gh/ecomsys/cosmic-game-assets@v2.0.0/exports/cdn-tracks.js':
+      'https://cdn.jsdelivr.net/gh/ecomsys/cosmic-game-assets@v1.0.0/exports/cdn-tracks.js':     
         new URL('./tests/fixtures/cdn-tracks.js', import.meta.url).pathname,
     },
   },
